@@ -1,9 +1,4 @@
-PETIT GARÇON
--
-Graeme Allwright
- 
-Adaptation française de « Old toy trains » de Roger Miller (1967) par Graeme Allwright,
-Henri Dès et d'autres
+PETIT GARÇON - Graeme Allwright
  
 [Verse]
               C             G
@@ -14,6 +9,39 @@ Henri Dès et d'autres
  Il descendra par la cheminée 
          C                     G7           C
  Petit garçon, il est l'heure d'aller se coucher. 
+ 
+[Chorus]
+             G7                  F        C               Am
+Tes yeux se voilent Écoute les étoi - - -les !  Tout est calme, reposé.  
+        D7                          G7
+Entends-tu les clochettes tintinnabuler? 
+ 
+[Verse]
+               C            G
+ Et, demain matin, petit garçon, 
+           F                G7
+ Tu trouveras dans tes chaussons 
+            C                  F
+ Tous les jouets dont tu as rêvé
+          C                   G7            C
+ Petit garçon, il est l'heure d'aller se coucher. 
+ 
+[Chorus]
+             G7                  F        C               Am
+Tes yeux se voilent Écoute les étoi - - -les !  Tout est calme, reposé.  
+        D7                          G7
+Entends-tu les clochettes tintinnabuler? 
+ 
+[Verse]
+               C            G
+ Et, demain matin, petit garçon, 
+           F                G7
+ Tu trouveras dans tes chaussons 
+            C                  F
+ Tous les jouets dont tu as rêvé
+          C                   G7            C
+ Petit garçon, il est l'heure d'aller se coucher. 
+ 
  
 [Chorus]
              G7                  F        C               Am
