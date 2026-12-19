@@ -283,11 +283,10 @@
 
 <!-- Zone du bas : chargement, panneau accords, thème (repliable) -->
 <footer id="bottomBar" class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-3 py-2 sm:px-6 shrink-0 flex items-center flex-wrap gap-2 shadow-lg">
-    <button id="pickFolderBtn" class="flex items-center space-x-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+    <button id="pickFolderBtn" class="flex items-center justify-center p-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl shadow-sm transition" title="Ouvrir Dossier" aria-label="Ouvrir Dossier">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
         </svg>
-        <span>Ouvrir Dossier</span>
     </button>
     <button id="onlineFolderBtn" onclick="loadOnlineSongs()" class="flex items-center space-x-1.5 px-3.5 py-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Charger les chansons .txt du dossier de cette page (via index.json, ou automatiquement sur GitHub Pages)">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -295,6 +294,13 @@
             <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>
         </svg>
         <span>En ligne</span>
+    </button>
+    <button id="ghKeyBtn" onclick="toggleGithubAuth()" class="flex items-center justify-center p-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl shadow-sm transition" title="S'identifier sur GitHub" aria-label="S'identifier sur GitHub">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7.5" cy="15.5" r="5.5"/>
+            <path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>
+            <path id="ghKeyBar" d="M3 3l18 18"/>
+        </svg>
     </button>
     <span class="paste-wrap relative z-50 inline-flex">
         <button id="pasteBtn" onclick="pasteFromClipboard()" class="flex items-center justify-center p-2 bg-violet-500 hover:bg-violet-600 text-white rounded-xl shadow-sm transition" aria-label="Coller">
@@ -747,12 +753,27 @@
         const song = currentSong;
         const wasPasted = !song.filename;
         let saved = false;
-        if (wasPasted && !window.showSaveFilePicker) {
+        if (ghToken) {
+            if (wasPasted) {
+                const name = askPastedFileName();
+                if (!name) return;
+                song.filename = name;
+            }
+            try {
+                await githubSaveSong(song);
+                saved = true;
+            } catch (err) {
+                if (wasPasted) song.filename = '';
+                showAlert("Enregistrement GitHub impossible", (err && err.message) || String(err));
+                return;
+            }
+        }
+        if (!saved && wasPasted && !window.showSaveFilePicker) {
             const name = askPastedFileName();
             if (!name) return;
             song.filename = name;
         }
-        try {
+        if (!saved) try {
             if (song.fileHandle && song.fileHandle.createWritable) {
                 await writeToHandle(song.fileHandle, song.content);
                 saved = true;
@@ -1566,6 +1587,122 @@
         }
     }
 
+    // ---------- Identification GitHub et enregistrement par commit ----------
+    const ghKeyBtn = document.getElementById('ghKeyBtn');
+    const ghKeyBar = document.getElementById('ghKeyBar');
+    let ghToken = null;
+    try { ghToken = localStorage.getItem('songbook_gh_token') || null; } catch (e) {}
+
+    function ghRepoInfo() {
+        const host = location.hostname;
+        if (!/\.github\.io$/i.test(host)) {
+            throw new Error("Le dépôt GitHub ne peut être déduit que d'une page hébergée sur GitHub Pages (nom.github.io/dépôt/).");
+        }
+        const owner = host.replace(/\.github\.io$/i, '');
+        const segs = location.pathname.split('/').filter(Boolean);
+        if (segs.length && /\.[a-z0-9]+$/i.test(segs[segs.length - 1])) segs.pop();
+        const repo = segs.length ? segs[0] : host;
+        const dir = segs.slice(1).join('/');
+        return { owner, repo, dir };
+    }
+
+    function ghHeaders() {
+        return { 'Authorization': 'Bearer ' + ghToken, 'Accept': 'application/vnd.github+json' };
+    }
+
+    function updateGhKeyBtn() {
+        const on = !!ghToken;
+        if (ghKeyBar) ghKeyBar.style.display = on ? 'none' : '';
+        ghKeyBtn.title = on ? "Identifié sur GitHub (cliquer pour se déconnecter)" : "S'identifier sur GitHub";
+        saveBtn.title = on ? "Enregistrer sur GitHub (commit dans Chansons)" : "Enregistrer le texte modifié";
+    }
+
+    function setGhToken(t) {
+        ghToken = t || null;
+        try {
+            if (ghToken) localStorage.setItem('songbook_gh_token', ghToken);
+            else localStorage.removeItem('songbook_gh_token');
+        } catch (e) {}
+        updateGhKeyBtn();
+    }
+
+    async function ghError(res) {
+        let msg = 'erreur ' + res.status;
+        try { const d = await res.json(); if (d && d.message) msg += ' : ' + d.message; } catch (e) {}
+        if (res.status === 401) {
+            setGhToken(null);
+            msg += ' (jeton invalide ou expiré : identification retirée)';
+        } else if (res.status === 403 || res.status === 404) {
+            msg += ' (vérifiez que le jeton a la permission « Contents : Read and write » sur le dépôt)';
+        }
+        return new Error('GitHub, ' + msg);
+    }
+
+    async function toggleGithubAuth() {
+        if (ghToken) {
+            if (await askConfirm("GitHub", "Vous êtes identifié sur GitHub. Vous déconnecter ? Le bouton d'enregistrement retéléchargera alors les fichiers.", "Se déconnecter")) {
+                setGhToken(null);
+            }
+            return;
+        }
+        let info;
+        try { info = ghRepoInfo(); }
+        catch (err) { showAlert("Identification GitHub impossible", err.message); return; }
+        const t = prompt("Jeton d'accès personnel GitHub (permission « Contents : Read and write » sur " + info.owner + "/" + info.repo + ") :", "");
+        if (t === null || !t.trim()) return;
+        try {
+            const res = await fetch(`https://api.github.com/repos/${info.owner}/${info.repo}`, {
+                headers: { 'Authorization': 'Bearer ' + t.trim(), 'Accept': 'application/vnd.github+json' },
+                cache: 'no-store'
+            });
+            if (!res.ok) { ghToken = null; throw await ghError(res); }
+            const d = await res.json();
+            if (!d.permissions || !d.permissions.push) {
+                throw new Error("Ce jeton n'a pas le droit d'écrire dans " + info.owner + "/" + info.repo + ".");
+            }
+            setGhToken(t.trim());
+        } catch (err) {
+            showAlert("Identification GitHub impossible", (err && err.message) || String(err));
+        }
+    }
+
+    function ghB64(text) {
+        const bytes = new TextEncoder().encode(text);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(bin);
+    }
+
+    async function githubSaveSong(song) {
+        const { owner, repo, dir } = ghRepoInfo();
+        const path = (dir ? dir + '/' : '') + 'Chansons/' + song.filename;
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/` + path.split('/').map(encodeURIComponent).join('/');
+        let sha;
+        const g = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+        if (g.ok) { sha = (await g.json()).sha; }
+        else if (g.status !== 404) { throw await ghError(g); }
+        const body = {
+            message: (sha ? 'Mise à jour : ' : 'Ajout : ') + song.filename,
+            content: ghB64(song.content)
+        };
+        if (sha) body.sha = sha;
+        const p = await fetch(url, {
+            method: 'PUT',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()),
+            body: JSON.stringify(body)
+        });
+        if (!p.ok) throw await ghError(p);
+    }
+
+    if (isLocalFile) {
+        ghKeyBtn.disabled = true;
+        ghKeyBtn.className = "flex items-center justify-center p-2 bg-slate-300 dark:bg-slate-600 text-slate-500 dark:text-slate-400 rounded-xl cursor-not-allowed";
+        ghKeyBtn.title = "Indisponible : la page est ouverte depuis un fichier local.";
+    }
+    updateGhKeyBtn();
+
     pickFolderBtn.addEventListener('click', async () => {
         if (window.showDirectoryPicker) {
             try {
@@ -1869,6 +2006,21 @@
     window.onload = () => {
         setChordColumns(2);
     };
+
+    // ---------- Empêcher la mise en veille de l'écran ----------
+    let wakeLock = null;
+    async function requestWakeLock() {
+        try {
+            if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+        } catch (e) { wakeLock = null; }
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') requestWakeLock();
+    });
+    ['click', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, requestWakeLock, { passive: true }));
+    requestWakeLock();
 </script>
 </body>
 </html>
