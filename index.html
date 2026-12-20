@@ -229,13 +229,17 @@
             <button onclick="changeFontSize(2)" class="px-2 py-1 bg-white dark:bg-slate-600 rounded-lg text-xs font-bold shadow-sm">A+</button>
         </div>
 
-        <button id="scrollToggle" onclick="toggleAutoScroll()" class="flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Défilement" aria-label="Défilement">
-            <svg id="scrollIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-        </button>
+        <div class="flex items-center space-x-1">
+            <button id="speedMinus" onclick="changeSpeed(-1)" class="w-7 h-7 flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow-sm transition" title="Ralentir" aria-label="Ralentir">-</button>
+            <button id="scrollToggle" onclick="toggleAutoScroll()" class="flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition" title="Défilement" aria-label="Défilement">
+                <svg id="scrollIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="speedPlus" onclick="changeSpeed(1)" class="w-7 h-7 flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow-sm transition" title="Accélérer" aria-label="Accélérer">+</button>
+        </div>
 
         <div id="speedBlock" class="flex items-center space-x-2 bg-slate-100 dark:bg-slate-700/60 px-3 py-1.5 rounded-xl">
             <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Vitesse</span>
-            <input type="range" id="scrollSpeed" min="0.5" max="4" step="0.5" value="1" class="w-20 accent-amber-500 cursor-pointer">
+            <input type="range" id="scrollSpeed" min="0.5" max="4" step="0.5" value="1" class="w-40 accent-amber-500 cursor-pointer">
         </div>
     </div>
 </header>
@@ -263,13 +267,14 @@
 
     <!-- Right Panel: Dynamic Guitar Chord Fingerings -->
     <aside id="sidebar" style="width: 20rem; max-width: 70vw;" class="bg-white dark:bg-slate-800 flex flex-col shrink-0 min-h-0 min-w-0 border-l border-slate-200 dark:border-slate-700 shadow-lg transition-all duration-300">
-        <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/80 flex items-center gap-2">
+        <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/80 flex flex-wrap items-center gap-2">
             <div class="flex items-center space-x-1">
                 <button onclick="setChordColumns(1)" id="colBtn1" class="px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">1</button>
                 <button onclick="setChordColumns(2)" id="colBtn2" class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500 text-white">2</button>
                 <button onclick="setChordColumns(3)" id="colBtn3" class="px-2 py-0.5 rounded text-xs font-bold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">3</button>
             </div>
             <span class="text-xs text-slate-500">Colonne(s)</span>
+            <button onclick="openChordsWindow()" class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition" title="Ouvrir la table des accords dans une autre fenêtre">Accords</button>
         </div>
         
         <div id="chordDiagramsContainer" class="flex-1 overflow-y-auto p-3 grid gap-3 justify-items-center content-start" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
@@ -1890,6 +1895,8 @@
             scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
             scrollIcon.innerHTML = ICON_PAUSE;
             speedBlock.classList.add('speed-hidden');
+            speedPendingReveal = false;
+            syncSpeedButtons(true);
             scrollToggleBtn.title = "Pause";
             scrollToggleBtn.setAttribute("aria-label", "Pause");
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -1909,18 +1916,58 @@
             if (Math.abs(songContainer.scrollTop - pos) > 2) pos = songContainer.scrollTop;
             pos += parseFloat(scrollSpeedInput.value) * dt / 120;
             songContainer.scrollTop = pos;
-            if (songContainer.scrollTop + songContainer.clientHeight >= songContainer.scrollHeight - 5) { toggleAutoScroll(); return; }
+            if (songContainer.scrollTop + songContainer.clientHeight >= songContainer.scrollHeight - 5) { stopScrolling(true); return; }
             autoScrollInterval = requestAnimationFrame(step);
         };
         autoScrollInterval = requestAnimationFrame(step);
     }
 
-    function stopScrolling() {
+    let speedPendingReveal = false;
+    const speedMinusBtn = document.getElementById('speedMinus');
+    const speedPlusBtn = document.getElementById('speedPlus');
+    const SPEED_BTN_BASE = "w-7 h-7 flex items-center justify-center text-white rounded-xl text-sm font-bold shadow-sm transition";
+
+    // Boutons - / + : même couleur que le bouton play (ambre au repos, rose pendant le défilement)
+    function syncSpeedButtons(playing) {
+        const cls = SPEED_BTN_BASE + (playing ? " bg-rose-500 hover:bg-rose-600" : " bg-amber-500 hover:bg-amber-600");
+        speedMinusBtn.className = cls;
+        speedPlusBtn.className = cls;
+    }
+
+    function changeSpeed(dir) {
+        const min = parseFloat(scrollSpeedInput.min);
+        const max = parseFloat(scrollSpeedInput.max);
+        const step = parseFloat(scrollSpeedInput.step) || 0.5;
+        let v = parseFloat(scrollSpeedInput.value) + dir * step;
+        v = Math.min(max, Math.max(min, v));
+        scrollSpeedInput.value = v;
+    }
+
+    function openChordsWindow() {
+        window.open('Accords.html', 'accords_window', 'width=640,height=820,resizable=yes,scrollbars=yes');
+    }
+
+    // Après une fin de chanson, la barre de vitesse (téléphones) réapparaît au prochain toucher de l'écran
+    document.addEventListener('pointerdown', (e) => {
+        if (!speedPendingReveal) return;
+        if (e.target && e.target.closest && e.target.closest('header')) return;
+        speedPendingReveal = false;
+        speedBlock.classList.remove('speed-hidden');
+    }, true);
+
+    function stopScrolling(keepSpeedHidden) {
         isAutoScrolling = false;
         if (autoScrollInterval) cancelAnimationFrame(autoScrollInterval);
         scrollToggleBtn.className = "flex items-center space-x-1.5 px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition";
         scrollIcon.innerHTML = ICON_PLAY;
-        speedBlock.classList.remove('speed-hidden');
+        syncSpeedButtons(false);
+        if (keepSpeedHidden === true) {
+            // Fin de chanson : on n'affiche pas la barre tout de suite (elle décalerait la dernière ligne)
+            speedPendingReveal = true;
+        } else {
+            speedPendingReveal = false;
+            speedBlock.classList.remove('speed-hidden');
+        }
         scrollToggleBtn.title = "Défilement";
         scrollToggleBtn.setAttribute("aria-label", "Défilement");
     }
