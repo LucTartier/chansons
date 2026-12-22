@@ -16,9 +16,7 @@ D|-------2-----------2-----|
 A|-------------------------|
 E|-0-----------0-----------|
  
- 
 [Verse 1]
- 
 Mim                             Do
 Il met de la magie mine de rien dans tout c'qu'il fait
    Ré                            Mim
@@ -31,10 +29,8 @@ Il s'laisse pas étourdir par les néons des manèges
 Il vit sa vie sans s'occuper des grimaces
          Ré                        Mim
 Que font autour de lui les poissons dans la nasse
- 
- 
+  
 [Chorus]
- 
 Mim     Mim            Do           Do
      Il est libre Max, il est libre Max
 Ré                                  Mim
