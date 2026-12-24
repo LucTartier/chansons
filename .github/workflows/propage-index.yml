@@ -3,7 +3,7 @@ name: Propager index.html vers les autres dépôts
 # À placer UNIQUEMENT dans le dépôt principal (ici : chansons).
 # Dès que index.html change sur la branche principale, il est copié dans chacun des dépôts listés
 # ci-dessous (DEPOTS). Fonctionne avec des dépôts SHA-1 et SHA-256, mélangés si besoin.
-# Nécessite le secret PROPAGATION_TOKEN (voir help.html).
+# Nécessite le secret Propagation_Chansons (voir help.html).
 on:
   push:
     paths:
@@ -38,11 +38,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          PROPAGATION_TOKEN: ${{ secrets.PROPAGATION_TOKEN }}
+          PROPAGATION_TOKEN: ${{ secrets.Propagation_Chansons }}
         run: |
           set -u
           if [ -z "${PROPAGATION_TOKEN:-}" ]; then
-            echo "::error::Le secret PROPAGATION_TOKEN est absent (Settings > Secrets and variables > Actions)."
+            echo "::error::Le secret Propagation_Chansons est absent (Settings > Secrets and variables > Actions)."
             exit 1
           fi
 
