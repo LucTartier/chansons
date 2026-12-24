@@ -30,8 +30,6 @@ jobs:
       COMPTE: luctartier
       DEPOTS: |
         agnes
-        zpevnik
-        veronika
         pascal
     steps:
       - name: Copier index.html dans les dépôts secondaires
