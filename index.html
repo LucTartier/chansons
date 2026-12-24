@@ -1,4 +1,4 @@
-<!-- Carnet de chants — version 1.1 — généré le 2026-12-24 à 14:19 UTC -->
+<!-- Carnet de chants — version 1.2 — généré le 2026-12-24 à 16:38 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
@@ -2076,15 +2076,8 @@
     requestWakeLock();
 
     // ---------- Synchronisation de groupe (Firebase) — voir firebase_help.html ----------
-    const FIREBASE_CONFIG = {
-        apiKey: "AIzaSyCHluMsY09weyQCaNHuuknsAAJJP5nQCy0",
-		authDomain: "carnetchants.firebaseapp.com",
-		databaseURL: "https://carnetchants-default-rtdb.europe-west1.firebasedatabase.app",
-		projectId: "carnetchants",
-		storageBucket: "carnetchants.firebasestorage.app",
-		messagingSenderId: "96239503634",
-		appId: "1:96239503634:web:4c1aa06a20b2a2f773cbcb"		
-    };
+    // La configuration n'est pas dans ce fichier : elle est publiée par le site principal à partir d'un secret GitHub (voir secret.html).
+    const FIREBASE_CONFIG_URL = 'https://luctartier.github.io/chansons/firebase-config.json';
     const FB_SDK = 'https://www.gstatic.com/firebasejs/12.0.0/';
     const GROUP_MAX_AGE = 12 * 3600 * 1000;   // un groupe inactif depuis 12 h n'est plus proposé
     const syncClientId = Math.random().toString(36).slice(2);
@@ -2119,10 +2112,12 @@
 
     async function initFirebase() {
         if (fb) return fb;
-        if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL)
-            throw new Error("Firebase n'est pas configuré. Suivez les étapes de firebase_help.html.");
+        const res = await fetch(FIREBASE_CONFIG_URL, { cache: 'no-store' });
+        const config = res.ok ? await res.json() : null;
+        if (!config || !config.apiKey || !config.databaseURL)
+            throw new Error("Firebase n'est pas configuré. Suivez les étapes de secret.html.");
         const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(m => import(`${FB_SDK}firebase-${m}.js`)));
-        const instance = app.getApps()[0] || app.initializeApp(FIREBASE_CONFIG);
+        const instance = app.getApps()[0] || app.initializeApp(config);
         await auth.signInAnonymously(auth.getAuth(instance));
         fb = Object.assign({ database: db.getDatabase(instance) }, db);
         return fb;
