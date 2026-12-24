@@ -1,9 +1,10 @@
+<!-- Carnet de chants — version 1.1 — généré le 2026-12-24 à 14:19 UTC -->
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Carnet Guitare</title>
+    <title>Carnet de chants</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <style>
     .chord-interactive {
@@ -299,6 +300,11 @@
             <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>
         </svg>
         <span>En ligne</span>
+    </button>
+    <button id="syncBtn" onclick="syncPressed()" class="flex items-center justify-center p-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl shadow-sm transition" title="Synchroniser avec un groupe" aria-label="Synchroniser avec un groupe">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8M21 3v5h-5M3 21v-5h5"/>
+        </svg>
     </button>
     <button id="ghKeyBtn" onclick="toggleGithubAuth()" class="flex items-center justify-center p-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl shadow-sm transition" title="S'identifier sur GitHub" aria-label="S'identifier sur GitHub">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2068,6 +2074,170 @@
     });
     ['click', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, requestWakeLock, { passive: true }));
     requestWakeLock();
+
+    // ---------- Synchronisation de groupe (Firebase) — voir firebase_help.html ----------
+    const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyCHluMsY09weyQCaNHuuknsAAJJP5nQCy0",
+		authDomain: "carnetchants.firebaseapp.com",
+		databaseURL: "https://carnetchants-default-rtdb.europe-west1.firebasedatabase.app",
+		projectId: "carnetchants",
+		storageBucket: "carnetchants.firebasestorage.app",
+		messagingSenderId: "96239503634",
+		appId: "1:96239503634:web:4c1aa06a20b2a2f773cbcb"		
+    };
+    const FB_SDK = 'https://www.gstatic.com/firebasejs/12.0.0/';
+    const GROUP_MAX_AGE = 12 * 3600 * 1000;   // un groupe inactif depuis 12 h n'est plus proposé
+    const syncClientId = Math.random().toString(36).slice(2);
+    let fb = null, group = null, stopGroupListener = null, syncBusy = false;
+
+    document.head.insertAdjacentHTML('beforeend', `<style>
+        #syncBtn.in-group { box-shadow: 0 0 0 3px #22c55e; }
+        .sync-box { position: fixed; z-index: 60; background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 1rem; padding: 1rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,.25); }
+        .dark .sync-box { background: #1e293b; color: #f1f5f9; border-color: #475569; }
+        #syncDialog { top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(20rem, 92vw); max-height: 85vh; overflow-y: auto; }
+        #syncDialog input, #syncDialog button { display: block; width: 100%; margin-top: .5rem; padding: .5rem .75rem; border-radius: .75rem; font-size: .9rem; }
+        #syncDialog input { border: 1px solid #94a3b8; background: transparent; color: inherit; }
+        #syncDialog button, #syncToast button { background: #0ea5e9; color: #fff; font-weight: 600; }
+        #syncDialog button.sync-cancel { background: #64748b; }
+        #syncToast { left: 50%; bottom: 5rem; transform: translateX(-50%); display: flex; gap: .75rem; align-items: center; font-size: .8rem; width: max-content; max-width: 92vw; }
+        #syncToast button { border-radius: .5rem; padding: .25rem .6rem; }
+    </style>`);
+
+    function syncEl(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+    let toastTimer = null;
+    function syncToast(message) {
+        document.getElementById('syncToast')?.remove();
+        clearTimeout(toastTimer);
+        const t = syncEl('div', { id: 'syncToast', className: 'sync-box' });
+        t.setAttribute('role', 'status');
+        t.append(syncEl('span', { textContent: message }));
+        if (group) t.append(syncEl('button', { textContent: 'Quitter', onclick: leaveGroup }));
+        document.body.append(t);
+        toastTimer = setTimeout(() => t.remove(), 4000);
+    }
+
+    async function initFirebase() {
+        if (fb) return fb;
+        if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL)
+            throw new Error("Firebase n'est pas configuré. Suivez les étapes de firebase_help.html.");
+        const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(m => import(`${FB_SDK}firebase-${m}.js`)));
+        const instance = app.getApps()[0] || app.initializeApp(FIREBASE_CONFIG);
+        await auth.signInAnonymously(auth.getAuth(instance));
+        fb = Object.assign({ database: db.getDatabase(instance) }, db);
+        return fb;
+    }
+
+    async function syncPressed() {
+        if (syncBusy || document.getElementById('syncDialog')) return;
+        if (isLocalFile) { showAlert("Synchronisation indisponible", "Hébergez la page (ex : GitHub Pages) pour passer en ligne."); return; }
+        syncBusy = true;
+        try {
+            if (!document.getElementById('logoWrap').classList.contains('is-online')) {
+                const unsaved = currentSong && currentSong.content !== currentSong.savedContent;
+                if (unsaved && !(await askConfirm("Modifications non enregistrées", "Passer en ligne remplacera la chanson en cours. Continuer ?", "Continuer"))) return;
+                await loadOnlineSongs();
+            }
+            await initFirebase();
+            if (group) await shareSong(); else await openGroupDialog();
+        } catch (err) {
+            showAlert("Synchronisation impossible", err.message || String(err));
+        } finally {
+            syncBusy = false;
+        }
+    }
+
+    async function openGroupDialog() {
+        const box = syncEl('div', { id: 'syncDialog', className: 'sync-box' });
+        box.setAttribute('role', 'dialog');
+        box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') box.remove(); });
+        const input = syncEl('input', { placeholder: 'Votre prénom', maxLength: 30, autocomplete: 'given-name' });
+        input.setAttribute('aria-label', 'Votre prénom');
+        try { input.value = localStorage.getItem('songbook_prenom') || ''; } catch (e) {}
+        const list = syncEl('div');
+        const button = (text, action, className = '') => syncEl('button', { type: 'button', textContent: text, className, onclick: action });
+
+        const enter = async (key, groupName) => {
+            const me = input.value.trim();
+            if (!me) { input.focus(); return; }
+            try { localStorage.setItem('songbook_prenom', me); } catch (e) {}
+            try {
+                const { database, ref, get, set, serverTimestamp } = fb;
+                if (!key) {
+                    key = me.toLowerCase().replace(/[.#$\[\]\/]/g, '_');
+                    const old = (await get(ref(database, 'groups/' + key))).val();
+                    if (old && Date.now() - old.updatedAt < GROUP_MAX_AGE &&
+                        !(await askConfirm("Groupe existant", `Un groupe « ${old.name} » existe déjà. Le remplacer ?`, "Remplacer"))) return;
+                    await set(ref(database, 'groups/' + key), { name: me, updatedAt: serverTimestamp() });
+                    groupName = me;
+                }
+                box.remove();
+                joinGroup(key, groupName, me);
+            } catch (err) { showAlert("Synchronisation impossible", err.message || String(err)); }
+        };
+
+        const showGroups = async () => {
+            list.textContent = 'Recherche des groupes…';
+            try {
+                const all = (await fb.get(fb.ref(fb.database, 'groups'))).val() || {};
+                const active = Object.entries(all).filter(([, g]) => Date.now() - g.updatedAt < GROUP_MAX_AGE);
+                list.textContent = active.length ? '' : "Aucun groupe actif. Démarrez-en un.";
+                active.forEach(([key, g]) => list.append(button('Groupe de ' + g.name, () => enter(key, g.name))));
+            } catch (err) { list.textContent = 'Erreur : ' + err.message; }
+        };
+
+        box.append(syncEl('strong', { textContent: 'Synchronisation de groupe' }), input,
+            button('Démarrer un groupe', () => enter()),
+            button('Rejoindre un groupe', showGroups), list,
+            button('Annuler', () => box.remove(), 'sync-cancel'));
+        document.body.append(box);
+        input.focus();
+    }
+
+    function joinGroup(key, name, me) {
+        group = { key, name, me };
+        const btn = document.getElementById('syncBtn');
+        btn.classList.add('in-group');
+        btn.title = `Envoyer ma chanson au groupe de ${name}`;
+        stopGroupListener = fb.onValue(fb.ref(fb.database, `groups/${key}/current`),
+            snap => receiveSong(snap.val()),
+            err => showAlert("Synchronisation interrompue", err.message));
+        syncToast(`Vous êtes dans le groupe de ${name}. Choisissez une chanson, puis touchez à nouveau l'icône pour la partager.`);
+    }
+
+    function leaveGroup() {
+        if (stopGroupListener) stopGroupListener();
+        group = stopGroupListener = null;
+        const btn = document.getElementById('syncBtn');
+        btn.classList.remove('in-group');
+        btn.title = 'Synchroniser avec un groupe';
+        syncToast('Vous avez quitté le groupe.');
+    }
+
+    async function shareSong() {
+        if (!currentSong || !currentSong.filename) { syncToast('Choisissez d\'abord une chanson.'); return; }
+        const { database, ref, update, serverTimestamp } = fb;
+        await update(ref(database, 'groups/' + group.key), {
+            name: group.name,
+            updatedAt: serverTimestamp(),
+            current: { file: currentSong.filename, transposition: transpositionOffset, by: group.me, client: syncClientId, at: serverTimestamp() }
+        });
+        syncToast('Chanson partagée avec le groupe.');
+    }
+
+    async function receiveSong(data) {
+        if (!data || data.client === syncClientId) return;
+        const song = songsDatabase.find(s => s.filename === data.file);
+        if (!song) { showAlert("Chanson introuvable", `${data.by} a partagé « ${data.file} », absente de votre carnet.`); return; }
+        if (currentSong && currentSong.content !== currentSong.savedContent &&
+            !(await askConfirm("Modifications non enregistrées", `${data.by} partage une autre chanson. Abandonner vos modifications ?`, "Changer de chanson"))) return;
+        stopScrolling();
+        loadSong(song);
+        transpositionOffset = Number(data.transposition) || 0;
+        transValEl.textContent = (transpositionOffset > 0 ? '+' : '') + transpositionOffset;
+        renderSongContent();
+        syncToast(`Chanson partagée par ${data.by}.`);
+    }
 </script>
 </body>
 </html>
