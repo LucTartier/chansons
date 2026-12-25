@@ -13,7 +13,19 @@ jobs:
   index:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer le dépôt (SHA-1 ou SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          id=$(git -c http.extraheader="$hdr" ls-remote "$url" "$GITHUB_REF" | cut -f1)
+          if [ "${#id}" -eq 64 ]; then fmt=sha256; else fmt=sha1; fi
+          git init -q --object-format="$fmt" .
+          git remote add origin "$url"
+          git config http.extraheader "$hdr"
+          git fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+          git checkout -q -B "$GITHUB_REF_NAME" FETCH_HEAD
 
       - name: Générer index.json et Chansons.zip
         run: |
@@ -39,7 +51,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.json Chansons.zip
-          git diff --staged --quiet || (git commit -m "Mise à jour de index.json et Chansons.zip" && git push)
+          git diff --staged --quiet || (git commit -m "Mise à jour de index.json et Chansons.zip" && git push origin "HEAD:$GITHUB_REF_NAME")
 
   # Uniquement sur le site principal : publie le site avec la configuration Firebase tirée du secret.
   publier:
@@ -57,9 +69,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref_name }}   # inclut le commit du job précédent
+      - name: Récupérer le dépôt (SHA-1 ou SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          id=$(git -c http.extraheader="$hdr" ls-remote "$url" "$GITHUB_REF" | cut -f1)
+          if [ "${#id}" -eq 64 ]; then fmt=sha256; else fmt=sha1; fi
+          git init -q --object-format="$fmt" .
+          git remote add origin "$url"
+          git config http.extraheader "$hdr"
+          git fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+          git checkout -q -B "$GITHUB_REF_NAME" FETCH_HEAD
 
       - name: Créer firebase-config.json à partir du secret
         env:
