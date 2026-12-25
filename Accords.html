@@ -412,6 +412,7 @@
         M:    { disp: '',     lib: '',     iv: [0,4,7],    req: [0,4],     has5: true },
         m:    { disp: 'm',    lib: 'm',    iv: [0,3,7],    req: [0,3],     has5: true },
         M7:   { disp: 'M7',   lib: 'maj7', iv: [0,4,7,11], req: [0,4,11],  has5: true },
+        '7':  { disp: '7',    lib: '7',    iv: [0,4,7,10], req: [0,4,10],  has5: true },
         m7:   { disp: 'm7',   lib: 'm7',   iv: [0,3,7,10], req: [0,3,10],  has5: true },
         sus2: { disp: 'sus2', lib: 'sus2', iv: [0,2,7],    req: [0,2],     has5: true },
         sus4: { disp: 'sus4', lib: 'sus4', iv: [0,5,7],    req: [0,5],     has5: true },
@@ -429,7 +430,7 @@
     const TYPE_BUTTONS = [
         { id: 'M',    label: 'M',              title: 'Majeur',                       chords: ['M'] },
         { id: 'm',    label: 'm',              title: 'mineur',                       chords: ['m'] },
-        { id: 'M7',   label: 'M7',             title: 'Septième majeure',             chords: ['M7'] },
+        { id: '7',    label: '7',              title: 'Septième',                     chords: ['7'] },
         { id: 'm7',   label: 'm7',             title: 'mineur septième',              chords: ['m7'] },
         { id: 'sus2', label: 'sus2',           title: 'Suspendu 2',                   chords: ['sus2'] },
         { id: 'sus4', label: 'sus4',           title: 'Suspendu 4',                   chords: ['sus4'] },
@@ -437,6 +438,7 @@
         { id: 'inv',  label: 'Basse inversée', title: 'Basse inversée (comme C/G) : renversements des accords M, m, M7, m7 choisis', chords: [] },
         { id: 'add9', label: 'add9',           title: 'Ajouté 9',                     chords: ['add9'] },
         { id: 'add2', label: 'add2',           title: 'Ajouté 2',                     chords: ['add2'] },
+        { id: 'M7',   label: 'M7',             title: 'Septième majeure',             chords: ['M7'] },
         { id: 'six',  label: '6',              title: 'Sixte (6 et m6)',              chords: ['six', 'm6'] },
         { id: 'dim',  label: 'dim',            title: 'Diminué (dim et dim7)',        chords: ['dim', 'dim7'] },
         { id: 'aug',  label: 'aug',            title: 'Augmenté',                     chords: ['aug'] }
