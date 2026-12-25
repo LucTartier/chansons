@@ -31,6 +31,8 @@ jobs:
       DEPOTS: |
         agnes
         pascal
+        zpevnik
+        veronika
     steps:
       - name: Copier index.html dans les dépôts secondaires
         shell: bash
