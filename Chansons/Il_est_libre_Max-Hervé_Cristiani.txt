@@ -1,6 +1,6 @@
 Capo: 6
-[Intro]
-   Em                        C                         D
+[Intro]A
+   Mim                       Do                        Ré
 e|-----------0-------------|-----------0-------------|-----------2-------------|
 B|-------------------0-----|-------------------1-----|-------3-----------3-----|
 G|-----0-----------0-----0-|-----0-----------0-----0-|-----2-----------2-----0-|
@@ -8,7 +8,7 @@ D|-------2-----------2-----|-------2-----------2-----|-0-----0-----0-----0-----|
 A|-------------------------|-3-----------3-----------|-------------------------|
 E|-0-----------0-----------|-------------------------|-------------------------|
  
-   Em
+   Mim
 e|-----------0-------------|
 B|-------------------0-----|
 G|-----0-----------0-----0-|
@@ -17,101 +17,101 @@ A|-------------------------|
 E|-0-----------0-----------|
  
 [Verse 1]
-Em                              C
+Mim                             Do
 Il met de la magie mine de rien dans tout c'qu'il fait
-   D                             Em
+   Ré                            Mim
 Il a le sourire facile même pour les imbéciles
-   Em                    C
+   Mim                   Do
 Il s'amuse bien il tombe jamais dans les pièges
-D                                Em
+Ré                               Mim
 Il s'laisse pas étourdir par les néons des manèges
-   Em                       C
+   Mim                      Do
 Il vit sa vie sans s'occuper des grimaces
-         D                         Em
+         Ré                        Mim
 Que font autour de lui les poissons dans la nasse
   
 [Chorus]
-Em      Em             C            C
+Mim     Mim            Do           Do
      Il est libre Max, il est libre Max
-D                                   Em
+Ré                                  Mim
 Y'en a même qui disent qu'ils l'ont vu voler
  
  
 [Verse 2]
  
-Em                                  C
+Mim                                 Do
 Il travaille un p'tit peu quand son corps est d'accord
-     D                                 Em
+     Ré                                Mim
 Pour lui faut pas s'en faire il sait doser son effort
-     Em                        C
+     Mim                       Do
 Dans l'panier d'crabes il joue pas les homards
-D                                      Em
+Ré                                     Mim
 Il cherche pas à tout prix à faire des bulles dans la mare
  
  
 [Chorus]
  
-Em      Em             C            C
+Mim     Mim            Do           Do
      Il est libre Max, il est libre Max
-D                                   Em
+Ré                                  Mim
 Y'en a même qui disent qu'ils l'ont vu voler
  
  
 [Verse 3]
  
-Em                                C
+Mim                               Do
 Il r'garde autour de lui avec les yeux de l'amour
- D                                       Em
+ Ré                                      Mim
 Avant qu't'aies rien pu dire il t'aime déjà au départ
-   Em                       C
+   Mim                      Do
 Il fait pas d'bruit il joue pas du tambour
-D                               Em
+Ré                              Mim
 Mais la statue de marbre lui sourit dans la cour
  
  
 [Chorus]
  
-Em      Em             C            C
+Mim     Mim            Do           Do
      Il est libre Max, il est libre Max
-D                                   Em
+Ré                                  Mim
 Y'en a même qui disent qu'ils l'ont vu voler
  
  
 [Verse 4]
  
-Em                                           C
+Mim                                          Do
 Et bien sûr toutes les filles lui font leurs yeux de velours
-    D                                 Em
+    Ré                                Mim
 Lui pour leur faire plaisir il leur raconte des histoires
-   Em               C
+   Mim              Do
 Il les emmène par delà les labours
-D                            Em
+Ré                           Mim
 Chevaucher les licornes à la tombée du soir
  
  
 [Chorus]
  
-Em      Em             C            C
+Mim     Mim            Do           Do
      Il est libre Max, il est libre Max
-D                                   Em
+Ré                                  Mim
 Y'en a même qui disent qu'ils l'ont vu voler
  
  
 [Verse 5]
  
-Em                                      C
+Mim                                     Do
 Comme il n'a pas d'argent pour faire le grand voyageur
-   D                                      Em
+   Ré                                     Mim
 Il va parler souvent aux habitants de son coeur
-          Em                             C
+          Mim                            Do
 Qu'est-ce qui s'racontent c'est ça qu'il faudrait savoir
-D                              Em
+Ré                             Mim
 Pour avoir comme lui autant d'amour dans l'regard
  
  
 [Chorus]
  
-Em      Em             C            C
+Mim     Mim            Do           Do
      Il est libre Max, il est libre Max
-D                                   Em
+Ré                                  Mim
 Y'en a même qui disent qu'ils l'ont vu voler
