@@ -12,6 +12,7 @@ on:
       - 'index.html'
       - 'help.html'
       - 'Accords.html'
+      - 'Carnet.zip'
       - '.github/workflows/index.yml'
   workflow_dispatch:
 
